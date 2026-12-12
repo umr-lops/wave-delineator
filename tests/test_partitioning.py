@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -45,10 +47,12 @@ def test_empty_spectrum(grid):
     assert np.all(partition_labels(ws, (phi.size, k.size)) == -1)
 
 
-def test_argmax_peak_method_matches_legacy(grid, system):
+def test_peak_frac_is_passed(grid, system):
     k, phi = grid
-    ws = partition_spectrum(system(2 * np.pi / 300.0, 90.0), k, phi, peak_method="argmax")
-    assert np.min(np.abs(2 * np.pi / k - ws[0].wl)) < 1e-9
+    spec = system(2 * np.pi / 300.0, 90.0)
+    a = partition_spectrum(spec, k, phi, peak_frac=0.0)[0].wl
+    b = partition_spectrum(spec, k, phi, peak_frac=0.9)[0].wl
+    assert a != b
 
 
 def test_alfah_removes_long_waves(grid, system):
@@ -62,3 +66,45 @@ def test_alfah_removes_long_waves(grid, system):
 def test_spec_dist_symmetric():
     assert spec_dist(300.0, 0.1, 200.0, 1.0) == pytest.approx(spec_dist(200.0, 1.0, 300.0, 0.1))
     assert spec_dist(300.0, 0.5, 300.0, 0.5) == 0.0
+
+
+FIXTURE = Path(__file__).parent / "data" / "ww3_spectra_20261201.npz"
+
+
+@pytest.fixture(scope="module")
+def ww3():
+    """10 WW3 spectra (S1C L2F 2026-12-01, S1 WV log-polar grid) with 23-33 local maxima each, and the
+    labels of the original production partitioning (calvalsentinel1 IPF prototype, merge_thr=4)."""
+    return dict(np.load(FIXTURE))
+
+
+def test_regression_vs_production_partitioning(ww3):
+    for spec, ref in zip(ww3["spec"], ww3["labels"], strict=False):
+        ws = partition_spectrum(spec.astype(float), ww3["k"], ww3["phi"], npartitions=5, merge_thr=4.0)
+        np.testing.assert_array_equal(partition_labels(ws, spec.shape), ref)
+
+
+@pytest.mark.parametrize("opts", [{"rel_peak_high": True}, {"merge_close": True}, {"merge_thr": 50.0}])
+def test_merging_options_on_real_spectra(ww3, opts):
+    k, phi = ww3["k"], ww3["phi"]
+    for spec in ww3["spec"]:
+        spec = spec.astype(float)
+        ws = partition_spectrum(spec, k, phi, **opts)
+        valid = [w for w in ws if w.hs > 0]
+        assert 1 <= len(valid) <= 5
+        assert all(np.isfinite(w.wl) and 0 <= w.dir_deg < 360 for w in valid)
+        hs = [w.hs for w in valid]
+        assert hs == sorted(hs, reverse=True)
+        labels = partition_labels(ws, spec.shape)
+        assert significant_wave_height(spec, k, phi, mask=labels >= 0) <= significant_wave_height(spec, k, phi)
+
+
+def test_noisy_spectrum_is_partitioned_into_few_systems(grid, system):
+    k, phi = grid
+    rng = np.random.default_rng(2)
+    spec = system(2 * np.pi / 350.0, 30.0, amp=30.0) + system(2 * np.pi / 150.0, 200.0, amp=3.0)
+    spec = spec * (1 + 0.05 * rng.standard_normal(spec.shape))
+    ws = partition_spectrum(spec, k, phi, klow=k[2], khigh=k[-3])
+    valid = [w for w in ws if w.hs > 0]
+    assert valid[0].wl == pytest.approx(350.0, rel=0.05)
+    assert any(abs(w.wl - 150.0) / 150.0 < 0.05 for w in valid[1:])

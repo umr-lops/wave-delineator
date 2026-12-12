@@ -189,7 +189,6 @@ def partition_spectrum(
     alfah=None,
     merge_close=False,
     rel_peak_high=False,
-    peak_method="centroid",
     peak_frac=0.5,
 ):
     """Partition a polar wave spectrum.
@@ -223,9 +222,9 @@ def partition_spectrum(
         spectral distance.
     rel_peak_high : bool
         Alternative relative-saddle-depth definition.
-    peak_method, peak_frac
-        Estimator of the reported peak (``wl``, ``dir_deg``), see
-        :func:`wave_delineator.peak.peak_params`.
+    peak_frac : float
+        Relative threshold of the energy-weighted centroid giving the reported
+        peak (``wl``, ``dir_deg``), see :func:`wave_delineator.peak.peak_params`.
 
     Returns
     -------
@@ -376,9 +375,7 @@ def partition_spectrum(
             ws = ws_tmp[order[rank]]
             m = np.zeros(spec_simple.size, dtype=bool)
             m[ws.isystem] = True
-            ws.wl, ws.dir_deg = peak_params(
-                spec_simple, k, phi_deg, mask=m.reshape(spec_simple.shape), method=peak_method, frac=peak_frac
-            )
+            ws.wl, ws.dir_deg = peak_params(spec_simple, k, phi_deg, mask=m.reshape(spec_simple.shape), frac=peak_frac)
             wavesys[rank] = ws
     return wavesys
 
