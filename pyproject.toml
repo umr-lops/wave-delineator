@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[project]
+name = "wave-delineator"
+description = "Partitioning of polar ocean wave spectra (Sentinel-1 WV OCN, WAVEWATCH III) and energy-weighted peak parameters"
+readme = "README.md"
+requires-python = ">=3.10"
+dynamic = ["version"]
+dependencies = [
+    "numpy",
+    "scipy",
+    "scikit-image",
+]
+
+[project.optional-dependencies]
+plot = ["matplotlib"]
+dev = ["pytest", "pytest-cov", "pre-commit", "matplotlib"]
+docs = ["sphinx>=7", "furo", "matplotlib"]
+
+
+[tool.hatch.version]
+source = "vcs"
+fallback-version = "999"
+
+[tool.hatch.build.targets.wheel]
+packages = ["wave_delineator"]
+
+[project.urls]
+Repository = "https://github.com/umr-lops/wave-delineator"
+Documentation = "https://wave-delineator.readthedocs.io"
+
+[tool.coverage.run]
+source = ["wave_delineator"]
+# needed by python-coverage-comment-action (paths relative to the repository root)
+relative_files = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.black]
+line-length = 120
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]
