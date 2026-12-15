@@ -37,12 +37,12 @@ maxima before merging). Contours: partitions, circles: energy-weighted peaks.
    from pathlib import Path
    import numpy as np
    import matplotlib.pyplot as plt
-   import wave_delineator
    from wave_delineator import partition_spectrum
    from wave_delineator.plot import plot_partitions
 
-   root = Path(wave_delineator.__file__).resolve().parents[1]
-   data = np.load(root / "tests" / "data" / "ww3_spectra_20261201.npz")
+   # the plot directive runs in the directory of this page (docs/examples): the test data of
+   # the repository checkout, also when the package is not installed in editable mode
+   data = np.load(Path("../../tests/data/ww3_spectra_20261201.npz"))
    fig, axs = plt.subplots(2, 2, subplot_kw=dict(projection="polar"), figsize=(11, 11))
    for ax, spec in zip(axs.ravel(), data["spec"][[0, 3, 5, 8]]):
        spec = spec.astype(float)
