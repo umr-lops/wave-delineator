@@ -190,11 +190,13 @@ def partition_spectrum(
     merge_close=False,
     rel_peak_high=False,
     peak_frac=0.5,
+    ws_floor=0.005,
 ):
     """Partition a polar wave spectrum.
 
     Defaults are those of the production WW3 partitioning of the S1 MPC
-    cal/val chain (``merge_thr=4``, ``discard_thr=0``, 5 partitions).
+    cal/val chain (``merge_thr=4``, ``discard_thr=0``, 5 partitions), plus a
+    watershed floor ``ws_floor=0.005`` (see below).
 
     Parameters
     ----------
@@ -225,6 +227,18 @@ def partition_spectrum(
     peak_frac : float
         Relative threshold of the energy-weighted centroid giving the reported
         peak (``wl``, ``dir_deg``), see :func:`wave_delineator.peak.peak_params`.
+    ws_floor : float
+        Floor of the watershed domain, as a fraction of the spectrum maximum:
+        bins with ``E <= ws_floor * max(E)`` belong to no partition. The
+        default 0.005 was tuned on Sentinel-1 WV: it maximises the outline
+        overlap between the WW3 partitions and the very good S1 WV OCN
+        partitions (median Dice 0.40 -> 0.62 over 22 000 partitions, 2025-2026).
+        ``ws_floor=0`` restores the historical
+        behaviour (every bin with energy belongs to a partition; partitions
+        about 3.5 times larger than the S1 ones). With the floor, the partitions
+        no longer cover the whole spectrum (about 15 % of the energy, in the
+        noise tail, is left out), so the partition Hs no longer add up to the
+        total Hs.
 
     Returns
     -------
@@ -271,7 +285,7 @@ def partition_spectrum(
         return empty
     markers = np.zeros(spec.shape, dtype=int)
     markers[peaks_ind[:, 0], peaks_ind[:, 1]] = np.arange(1, nlabels + 1)
-    mask = spec > np.min([discard_thr, spec.max() * merge_thr / 5 / 100])
+    mask = spec > max(np.min([discard_thr, spec.max() * merge_thr / 5 / 100]), ws_floor * spec.max())
     labels = watershed(-spec, markers, mask=mask)
 
     con_mat = np.full((nlabels, nlabels), np.inf)
