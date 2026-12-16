@@ -6,10 +6,10 @@
 |--------------------------------- | -------: | -------: | ------: | --------: |
 | wave\_delineator/\_\_init\_\_.py |        7 |        0 |    100% |           |
 | wave\_delineator/grid.py         |       27 |        0 |    100% |           |
-| wave\_delineator/partitioning.py |      218 |        7 |     97% |66-67, 175-176, 271, 360, 368 |
+| wave\_delineator/partitioning.py |      218 |        5 |     98% |66-67, 285, 374, 382 |
 | wave\_delineator/peak.py         |       33 |        1 |     97% |        97 |
 | wave\_delineator/plot.py         |       43 |        0 |    100% |           |
-| **TOTAL**                        |  **328** |    **8** | **98%** |           |
+| **TOTAL**                        |  **328** |    **6** | **98%** |           |
 
 
 ## Setup coverage badge
