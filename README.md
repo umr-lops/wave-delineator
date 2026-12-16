@@ -47,9 +47,18 @@ wl, direction = peak_params(spec, k, phi, mask=m)           # frac=0.5
 Port of the Sentinel-1 IPF prototype used in the Ifremer S1 MPC cal/val chain
 (watershed on local maxima, direction axis extended by half a turn, merging of
 neighbouring partitions on the relative saddle depth `merge_thr`, Husson 2012
-spectral distance). With the production defaults (`merge_thr=4`, `discard_thr=0`)
-it returns the same partitions as the production code (regression test on real
+spectral distance). With `merge_thr=4`, `discard_thr=0` and `ws_floor=0` it
+returns the same partitions as the production code (regression test on real
 WW3 spectra in `tests/data`).
+
+By default a watershed floor `ws_floor=0.005` leaves the bins below 0.5 % of
+the spectrum maximum out of every partition. Without it every bin with energy
+belongs to a partition and the WW3 partitions are about 3.5 times larger than
+the Sentinel-1 WV partitions. The value was tuned on Sentinel-1 WV (2025-2026,
+about 22 000 S1 partitions flagged very good): the median outline overlap (Dice)
+between the WW3 and the S1 partitions goes from 0.40 to 0.62 and the RMSE of the
+partition Hs from 0.68 m to 0.60 m. The partition Hs then no longer add up to
+the total Hs (about 15 % of the energy, in the noise tail, is left out).
 
 ## Documentation
 

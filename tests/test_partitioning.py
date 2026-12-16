@@ -80,7 +80,7 @@ def ww3():
 
 def test_regression_vs_production_partitioning(ww3):
     for spec, ref in zip(ww3["spec"], ww3["labels"], strict=False):
-        ws = partition_spectrum(spec.astype(float), ww3["k"], ww3["phi"], npartitions=5, merge_thr=4.0)
+        ws = partition_spectrum(spec.astype(float), ww3["k"], ww3["phi"], npartitions=5, merge_thr=4.0, ws_floor=0.0)
         np.testing.assert_array_equal(partition_labels(ws, spec.shape), ref)
 
 
@@ -108,3 +108,26 @@ def test_noisy_spectrum_is_partitioned_into_few_systems(grid, system):
     valid = [w for w in ws if w.hs > 0]
     assert valid[0].wl == pytest.approx(350.0, rel=0.05)
     assert any(abs(w.wl - 150.0) / 150.0 < 0.05 for w in valid[1:])
+
+
+def test_ws_floor_default_trims_noise_tail(ww3):
+    """The default watershed floor leaves the bins below 0.5 % of the maximum out of every partition."""
+    for spec in ww3["spec"]:
+        spec = spec.astype(float)
+        k, phi = ww3["k"], ww3["phi"]
+        full = partition_labels(partition_spectrum(spec, k, phi, ws_floor=0.0), spec.shape)
+        lab = partition_labels(partition_spectrum(spec, k, phi), spec.shape)
+        assert np.all(lab[spec <= 0.005 * spec.max()] == -1)
+        assert (lab >= 0).sum() < (full >= 0).sum()
+        assert significant_wave_height(spec, k, phi, mask=lab >= 0) <= significant_wave_height(
+            spec, k, phi, mask=full >= 0
+        )
+
+
+def test_ws_floor_keeps_the_systems(grid, system):
+    k, phi = grid
+    spec = system(2 * np.pi / 350.0, 60.0, amp=30.0) + system(2 * np.pi / 120.0, 240.0, amp=1.0)
+    for floor in (0.0, 0.005, 0.02):
+        valid = [w for w in partition_spectrum(spec, k, phi, ws_floor=floor) if w.hs > 0]
+        assert len(valid) == 2
+        assert valid[0].wl == pytest.approx(350.0, rel=0.03)
