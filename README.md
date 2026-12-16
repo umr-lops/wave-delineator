@@ -20,6 +20,14 @@ plots. `wave_delineator` computes instead the energy-weighted centroid of the
 partition, each bin being weighted by its energy e = E(k, φ) · k · dk · dφ
 (polar Jacobian and bin widths).
 
+## Installation
+
+```bash
+pip install wave-delineator
+```
+
+Releases are tagged by date (`YYYY.MM.DD`); publishing a GitHub release uploads it to PyPI.
+
 ## Usage
 
 ```python

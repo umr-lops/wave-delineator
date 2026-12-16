@@ -1,0 +1,53 @@
+# Publish to PyPI when a GitHub release is published (tag = version, read by hatch-vcs, e.g. 2026.12.16).
+# Trusted publishing: the PyPI project must list this repository, the workflow publish.yml and the
+# environment "pypi" as a trusted publisher (a "pending publisher" before the first upload).
+# workflow_dispatch: publish an existing release, by running the workflow on its tag.
+name: Publish to PyPI
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build sdist and wheel
+    runs-on: ubuntu-latest
+    if: github.repository == 'umr-lops/wave-delineator'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # hatch-vcs needs the tags to compute the version
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build twine
+      - run: python -m build
+      - name: Refuse a version that does not come from a tag
+        run: |
+          ls dist
+          if ls dist | grep -E -q 'dev|\+|-999'; then echo "not a tagged version"; exit 1; fi
+      - run: twine check --strict dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  pypi-publish:
+    name: Upload to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/wave-delineator
+    permissions:
+      id-token: write  # trusted publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
